@@ -15,13 +15,30 @@
     bat
     btop
     bun
+    cargo
+    cargo-audit
+    cargo-binstall
+    cargo-deny
+    cargo-edit
+    cargo-expand
+    cargo-make
+    cargo-nextest
+    cargo-watch
     ccache
+    clippy
+    delve
     eza
     fswatch
     gh
     go
+    go-tools
+    gofumpt
     golangci-lint
+    gomodifytags
     gopls
+    gotestsum
+    gotools
+    grpcurl
     helix
     just
     k9s
@@ -35,7 +52,13 @@
     poetry
     pre-commit
     protobuf
+    protoc-gen-go
+    protoc-gen-go-grpc
     python3
+    rust-analyzer
+    rustc
+    rustfmt
+    sccache
     shellcheck
     shfmt
     terraform
