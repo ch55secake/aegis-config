@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
   stardust = pkgs.callPackage ./pkgs/stardust.nix { };
@@ -95,6 +95,13 @@ in
   system.activationScripts.firewall.text = ''
     /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
     /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
+  '';
+
+  system.activationScripts.node-exporter-firewall.text = ''
+    fw=/usr/libexec/ApplicationFirewall/socketfilterfw
+    bin=${config.services.prometheus.exporters.node.package}/bin/prometheus-node-exporter
+    $fw --add "$bin" >/dev/null 2>&1 || true
+    $fw --unblockapp "$bin" >/dev/null 2>&1 || true
   '';
 
   system.activationScripts.spotlight.text = ''

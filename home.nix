@@ -5,6 +5,11 @@
   home.homeDirectory = "/Users/oscar";
   home.stateVersion = "26.05";
 
+  home.sessionVariables = {
+    EDITOR = "hx";
+    VISUAL = "hx";
+  };
+
   home.packages = with pkgs; [
     ansible
     bat
@@ -16,7 +21,7 @@
     helix
     just
     kubectl
-    nixfmt-rfc-style
+    nixfmt
     opencode
     python3
     tmux
