@@ -1,0 +1,110 @@
+{ pkgs, ... }:
+
+let
+  stardust = pkgs.callPackage ./pkgs/stardust.nix { };
+in
+{
+  # Determinate owns the Nix installation and daemon.
+  nix.enable = false;
+
+  nixpkgs.hostPlatform = "aarch64-darwin";
+
+  networking.hostName = "aegis";
+  networking.computerName = "aegis";
+  networking.localHostName = "aegis";
+
+  users.users.oscar = {
+    name = "oscar";
+    home = "/Users/oscar";
+  };
+
+  users.users._stardust = {
+    uid = 536;
+    gid = 536;
+    home = "/var/lib/stardust";
+    createHome = true;
+    shell = "/usr/bin/false";
+    description = "Stardust telemetry agent";
+  };
+
+  users.groups._stardust = {
+    gid = 536;
+    description = "Stardust telemetry agent";
+  };
+
+  users.knownUsers = [ "_stardust" ];
+  users.knownGroups = [ "_stardust" ];
+
+  system.primaryUser = "oscar";
+
+  system.defaults.loginwindow.GuestEnabled = false;
+
+  environment.systemPackages = with pkgs; [
+    vim
+    curl
+    wget
+    jq
+    ripgrep
+    fd
+  ];
+
+  programs.zsh.enable = true;
+  programs.zsh.enableCompletion = true;
+
+  services.openssh = {
+    enable = true;
+    extraConfig = ''
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+      AllowUsers oscar
+    '';
+  };
+
+  services.tailscale.enable = true;
+
+  services.prometheus.exporters.node = {
+    enable = true;
+    listenAddress = "0.0.0.0";
+    port = 9100;
+  };
+
+  launchd.daemons.stardust = {
+    command = "${stardust}/bin/stardust --listen 127.0.0.1:28787";
+    serviceConfig = {
+      Label = "com.ch55secake.stardust";
+      UserName = "_stardust";
+      GroupName = "_stardust";
+      InitGroups = true;
+      RunAtLoad = true;
+      KeepAlive = {
+        SuccessfulExit = false;
+      };
+      ThrottleInterval = 5;
+      StandardOutPath = "/var/lib/stardust/stdout.log";
+      StandardErrorPath = "/var/lib/stardust/stderr.log";
+    };
+  };
+
+  power.restartAfterPowerFailure = true;
+
+  system.activationScripts.pmset.text = ''
+    pmset -a sleep 0 disksleep 0 displaysleep 10 powernap 0 womp 1
+  '';
+
+  system.activationScripts.firewall.text = ''
+    /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
+    /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
+  '';
+
+  system.activationScripts.spotlight.text = ''
+    mdutil -a -i off
+  '';
+
+  system.activationScripts.softwareupdate.text = ''
+    defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool false
+    defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticDownload -bool false
+  '';
+
+  system.stateVersion = 6;
+}
