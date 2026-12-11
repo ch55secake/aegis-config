@@ -14,18 +14,34 @@
     ansible
     bat
     btop
+    bun
+    ccache
     eza
+    fswatch
     gh
     go
+    golangci-lint
     gopls
     helix
     just
+    k9s
     kubectl
+    kubeconform
+    kubernetes-helm
     nixfmt
+    nodejs
     opencode
+    openjdk17
+    poetry
+    pre-commit
+    protobuf
     python3
+    shellcheck
+    shfmt
+    terraform
     tmux
     uv
+    yamllint
     zoxide
   ];
 

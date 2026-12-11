@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   stardust = pkgs.callPackage ./pkgs/stardust.nix { };
@@ -8,6 +8,8 @@ in
   nix.enable = false;
 
   nixpkgs.hostPlatform = "aarch64-darwin";
+
+  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "terraform" ];
 
   networking.hostName = "aegis";
   networking.computerName = "aegis";
