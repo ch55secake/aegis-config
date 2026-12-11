@@ -30,9 +30,19 @@ login. The machine is expected to sit at the login window.
 
 ## FileVault
 
-FileVault is intentionally off so the mini can boot unattended. Keep the
-machine physically secure and protect secrets separately (SSH key passphrases,
-1Password/age, or an encrypted APFS volume).
+FileVault is currently **on**. With FileVault on, every reboot needs the
+password at the physical console before SSH, Tailscale, or any service comes
+up; there is no supported remote unlock and `fdesetup authrestart` only helps
+for planned reboots.
+
+For unattended boots, disable it:
+
+```bash
+sudo fdesetup disable
+```
+
+Then keep the machine physically secure and protect secrets separately (SSH
+key passphrases, 1Password/age, or an encrypted APFS volume).
 
 ## Commands
 
