@@ -1,5 +1,8 @@
 { pkgs, ... }:
 
+let
+  opencode-v2 = pkgs.callPackage ./pkgs/opencode-v2.nix { };
+in
 {
   home.username = "oscar";
   home.homeDirectory = "/Users/oscar";
@@ -47,7 +50,7 @@
     kubernetes-helm
     nixfmt
     nodejs
-    opencode
+    opencode-v2
     openjdk17
     poetry
     pre-commit
