@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ osConfig, pkgs, ... }:
 
 let
   opencode-v2 = pkgs.callPackage ./pkgs/opencode-v2.nix { };
@@ -7,6 +7,8 @@ in
   home.username = "oscar";
   home.homeDirectory = "/Users/oscar";
   home.stateVersion = "26.05";
+
+  home.sessionPath = [ "${osConfig.homebrew.prefix}/bin" ];
 
   home.sessionVariables = {
     EDITOR = "hx";

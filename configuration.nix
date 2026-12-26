@@ -53,6 +53,18 @@ in
   programs.zsh.enable = true;
   programs.zsh.enableCompletion = true;
 
+  homebrew = {
+    enable = true;
+    prefix = "${config.users.users.oscar.home}/homebrew";
+    taps = [ "ch55secake/tap" ];
+    brews = [ "ch55secake/tap/inforest" ];
+
+    onActivation = {
+      autoUpdate = true;
+      upgrade = true;
+    };
+  };
+
   services.openssh = {
     enable = true;
     extraConfig = ''
