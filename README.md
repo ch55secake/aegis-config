@@ -11,10 +11,17 @@ configured by hand.
 * **Determinate Nix** — Nix installation and daemon
 * **nix-darwin** — macOS system configuration
 * **Home Manager** — user environment and dotfiles
+* **Homebrew** — `inforest` from `ch55secake/tap`
 * **Just** — interface for common configuration tasks
 
-There is no Homebrew on this machine. CLI tools live in Nix / Home Manager;
-GUI applications are intentionally absent.
+On a fresh machine, install Homebrew as `oscar` before the first rebuild:
+
+```bash
+git clone --filter=blob:none https://github.com/Homebrew/brew.git ~/homebrew
+```
+
+`just rebuild` manages the tap and formula through nix-darwin. Home Manager
+adds `~/homebrew/bin` to `PATH` for local and SSH sessions.
 
 ## Services
 
