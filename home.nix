@@ -2,6 +2,7 @@
 
 let
   opencode-v2 = pkgs.callPackage ./pkgs/opencode-v2.nix { };
+  inforest = pkgs.callPackage ./pkgs/inforest.nix { };
 in
 {
   home.username = "oscar";
@@ -43,6 +44,7 @@ in
     gotools
     grpcurl
     helix
+    inforest
     just
     k9s
     kubectl

@@ -52,6 +52,7 @@
       packages = nixpkgs.lib.genAttrs systems (system: {
         stardust = nixpkgs.legacyPackages.${system}.callPackage ./pkgs/stardust.nix { };
         opencode-v2 = nixpkgs.legacyPackages.${system}.callPackage ./pkgs/opencode-v2.nix { };
+        inforest = nixpkgs.legacyPackages.${system}.callPackage ./pkgs/inforest.nix { };
       });
 
       apps = nixpkgs.lib.genAttrs systems (system: {
