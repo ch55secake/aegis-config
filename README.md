@@ -32,7 +32,8 @@ adds `~/homebrew/bin` to `PATH` for local and SSH sessions.
   [`ch55secake/stardust`](https://github.com/ch55secake/stardust), running as
   the dedicated `_stardust` user
 * [Hermes](config/hermes/README.md) — investigates Grafana alerts in Discord
-  threads using DeepSeek through OpenCode Go. Runs as `_hermes` once provisioned.
+  threads using DeepSeek through OpenCode Go. Runs as `_hermes` and can trim
+  idle build caches and recover unhealthy monitoring services on Aegis.
 
 All services are system LaunchDaemons, so they start at boot without a GUI
 login. The machine is expected to sit at the login window.

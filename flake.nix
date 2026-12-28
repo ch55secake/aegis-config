@@ -63,6 +63,15 @@
         opencode-v2 = nixpkgs.legacyPackages.${system}.callPackage ./pkgs/opencode-v2.nix { };
       });
 
+      checks = nixpkgs.lib.genAttrs systems (system:
+        let pkgs = nixpkgs.legacyPackages.${system};
+        in {
+          hermes-repairs = pkgs.runCommand "hermes-repairs" { } ''
+            ${pkgs.python3}/bin/python3 -BS ${./config/hermes}/test_repairs.py
+            touch "$out"
+          '';
+        });
+
       apps = nixpkgs.lib.genAttrs systems (system: {
         scan = network-tools.apps.${system}.scan;
       });

@@ -1,13 +1,38 @@
-# Hermes alert investigations
+# Hermes alert investigations and repairs
 
 Grafana posts in the existing Discord alerts channel. When a firing notification
 mentions Hermes, it opens a thread and uses `deepseek-v4.1-flash` through
 OpenCode Go to investigate. Allowlisted users can reply in that thread without
 another mention, or mention Hermes in the channel to start a new investigation.
 
-The Discord agent can read alert rules, dashboards, Prometheus metrics and Loki
-logs through Grafana MCP. Its view of LAN machines is limited to the telemetry
-available in Grafana. It has no shell or SSH tools.
+Hermes reads alert rules, dashboards, Prometheus metrics and Loki logs through
+Grafana MCP. Access to other LAN machines is limited to Grafana telemetry.
+
+## Automatic repairs on Aegis
+
+On a firing alert or repair request, Hermes can act without confirmation. The
+local `aegis` MCP server exposes four tools:
+
+* `host_status` reports free space, load, top processes (names only), launchd
+  status and local health checks.
+* `build_cache_status` measures eligible Rust incremental caches in Nova workspaces.
+* `clean_build_cache` runs below **40 GiB free**. It trims idle Rust crate
+  caches in `src/target/debug/incremental`, oldest workspaces first, aiming
+  for **48 GiB free**. It takes Nova's storage and replica locks, skips busy
+  workspaces and requires an hour of inactivity. The next build may take longer.
+* `recover_monitor` checks Stardust or Prometheus Node Exporter on loopback.
+  After two failed probes it restarts the corresponding launchd job, then
+  checks health again. Each job has a ten-minute restart cooldown.
+
+The helpers enforce these limits locally. `_hermes` can run only the exact
+cache helper actions as `oscar` and the two monitor recovery actions as root
+through sudo. The agent has no shell, arbitrary file operations or SSH tools.
+For other repairs, it asks an operator in the thread.
+
+After `just apply`, mention the bot with “Inspect only: report Aegis free
+space, eligible build caches and monitoring service health” to check the tools.
+To disable local repairs, remove the `aegis` MCP server, its Discord toolset
+and the `_hermes` sudo rules and reapply.
 
 ## Provision Aegis
 
