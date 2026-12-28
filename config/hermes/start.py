@@ -32,6 +32,9 @@ def credentials(path):
             values[key] = value
     if missing := REQUIRED - values.keys():
         sys.exit(f"Missing settings in {path}: {', '.join(sorted(missing))}")
+    # MCP sends the service account token on the first request, before redirects.
+    if not values["GRAFANA_URL"].startswith("https://"):
+        sys.exit(f"GRAFANA_URL in {path} must start with https://")
 
     # With no human allowlist Hermes can grant access to an entire channel.
     for key in ("DISCORD_ALLOWED_USERS", "DISCORD_ALLOWED_CHANNELS", "GRAFANA_DISCORD_WEBHOOK_ID"):
@@ -48,6 +51,10 @@ if __name__ == "__main__":
         print(f"Hermes is offline: provision {path} and restart the daemon", file=sys.stderr)
         sys.exit(0)
     os.environ.update(credentials(path))
+
+    # An empty --tls-ca-file= leaves Grafana MCP on the system trust store.
+    ca = Path.home() / "grafana-ca.crt"
+    os.environ["GRAFANA_CA_FILE"] = str(ca) if ca.exists() else ""
 
     # Hermes requires these directories to exist for managed installations.
     profile = Path(os.environ["HERMES_HOME"])

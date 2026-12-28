@@ -42,13 +42,26 @@ available in Grafana. It has no shell or SSH tools.
    DISCORD_ALLOWED_USERS=<user-id>,<another-user-id>
    DISCORD_ALLOWED_CHANNELS=<alerts-channel-id>
    GRAFANA_DISCORD_WEBHOOK_ID=<webhook-id>
-   GRAFANA_URL=<grafana-base-url-reachable-from-aegis>
+   GRAFANA_URL=https://<grafana-host>
    GRAFANA_SERVICE_ACCOUNT_TOKEN=<viewer-token>
    OPENCODE_GO_API_KEY=<go-api-key>
    ```
 
-   Hermes stays offline if the file or user list is missing or invalid.
-   Credentials and IDs are read at startup. After editing them, run:
+   Use the HTTPS base URL directly. Grafana MCP sends the token before an HTTP
+   redirect, so Hermes rejects plain HTTP URLs.
+
+5. If Grafana uses a private CA such as Caddy's local authority, copy its
+   **public root certificate** in PEM format from a trusted source to Aegis.
+   Install it for Grafana MCP only:
+
+   ```sh
+   sudo install -o _hermes -g _hermes -m 0600 ~/hermes-grafana-ca.crt /var/lib/hermes/grafana-ca.crt
+   ```
+
+   Without this file, Grafana MCP uses the system trust store.
+
+6. Start Hermes. Repeat the restart after changing credentials, IDs or the CA
+   certificate. Hermes stays offline if the credentials or user list are invalid.
 
    ```sh
    sudo launchctl kickstart -k system/com.ch55secake.hermes

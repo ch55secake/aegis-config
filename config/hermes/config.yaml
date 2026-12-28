@@ -38,6 +38,7 @@ mcp_servers:
     args:
       - --disable-write
       - --disable-proxied
+      - --tls-ca-file=${GRAFANA_CA_FILE}
       - --enabled-tools=alerting,datasource,prometheus,loki,dashboard,search
     env:
       GRAFANA_URL: "${GRAFANA_URL}"
