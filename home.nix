@@ -1,4 +1,4 @@
-{ osConfig, pkgs, ... }:
+{ osConfig, pkgs, lib, ... }:
 
 let
   opencode-v2 = pkgs.callPackage ./pkgs/opencode-v2.nix { };
@@ -72,6 +72,15 @@ in
     yamllint
     zoxide
   ];
+
+  home.activation.inforest = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    inforest="${osConfig.homebrew.prefix}/bin/inforest"
+    if "$inforest" setup --help >/dev/null 2>&1; then
+      run "$inforest" setup --opencode
+    else
+      echo "Run inforest setup after Homebrew installs or upgrades Infinite Forest." >&2
+    fi
+  '';
 
   home.file = {
     # Silence the macOS login message
