@@ -15,6 +15,11 @@ in
   networking.hostName = "aegis";
   networking.computerName = "aegis";
   networking.localHostName = "aegis";
+  networking.wakeOnLan.enable = true;
+  networking.applicationFirewall = {
+    enable = true;
+    enableStealthMode = true;
+  };
 
   users.users.oscar = {
     name = "oscar";
@@ -62,6 +67,8 @@ in
   system.primaryUser = "oscar";
 
   system.defaults.loginwindow.GuestEnabled = false;
+  system.defaults.SoftwareUpdate.AutomaticallyInstallMacOSUpdates = false;
+  system.defaults.CustomSystemPreferences."/Library/Preferences/com.apple.SoftwareUpdate".AutomaticDownload = false;
 
   environment.systemPackages = with pkgs; [
     vim
@@ -153,30 +160,25 @@ in
   };
 
   power.restartAfterPowerFailure = true;
+  power.sleep = {
+    computer = "never";
+    harddisk = "never";
+    display = 10;
+  };
 
-  system.activationScripts.pmset.text = ''
-    pmset -a sleep 0 disksleep 0 displaysleep 10 powernap 0 womp 1
-  '';
+  # nix-darwin only runs named activation stages. Append to Home Manager's stage.
+  system.activationScripts.postActivation.text = lib.mkAfter ''
+    if [[ ! -v DRY_RUN ]]; then
+      fw=/usr/libexec/ApplicationFirewall/socketfilterfw
+      exporter=${lib.getExe config.services.prometheus.exporters.node.package}
+      if ! "$fw" --listapps | grep -F -- "$exporter" >/dev/null; then
+        "$fw" --add "$exporter"
+      fi
+      "$fw" --unblockapp "$exporter"
 
-  system.activationScripts.firewall.text = ''
-    /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
-    /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
-  '';
-
-  system.activationScripts.node-exporter-firewall.text = ''
-    fw=/usr/libexec/ApplicationFirewall/socketfilterfw
-    bin=${config.services.prometheus.exporters.node.package}/bin/prometheus-node-exporter
-    $fw --add "$bin" >/dev/null 2>&1 || true
-    $fw --unblockapp "$bin" >/dev/null 2>&1 || true
-  '';
-
-  system.activationScripts.spotlight.text = ''
-    mdutil -a -i off
-  '';
-
-  system.activationScripts.softwareupdate.text = ''
-    defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool false
-    defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticDownload -bool false
+      /usr/bin/pmset -a powernap 0
+      /usr/bin/mdutil -i off /
+    fi
   '';
 
   system.stateVersion = 6;
