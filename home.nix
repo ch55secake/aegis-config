@@ -1,6 +1,14 @@
 { osConfig, pkgs, ... }:
 
 let
+  # Only the optional adapters are pinned here. Homebrew owns the CLI.
+  forest = pkgs.fetchFromGitHub {
+    owner = "ch55secake";
+    repo = "infinite-forest";
+    rev = "21185fee7502821f0f287299fdccc968a0ab2323";
+    hash = "sha256-2IStJtKuOm65QvsD5jg66q8J+fuB/CbtRY89CJfpCvU=";
+  };
+  agents = "${forest}/integrations";
   opencode-v2 = pkgs.callPackage ./pkgs/opencode-v2.nix { };
 in
 {
@@ -74,6 +82,8 @@ in
   ];
 
   home.file = {
+    ".agents/skills/inforest/SKILL.md".source = "${agents}/skills/inforest/SKILL.md";
+
     # Silence the macOS login message
     ".hushlogin".text = "";
 
@@ -208,7 +218,11 @@ in
   };
 
   xdg.configFile = {
-    "opencode/AGENTS.md".source = ./config/opencode/AGENTS.md;
+    "opencode/plugins/inforest.js".source = "${agents}/opencode/inforest.js";
+    "opencode/AGENTS.md".source = pkgs.concatText "opencode-agents.md" [
+      ./config/opencode/AGENTS.md
+      "${agents}/AGENTS.md"
+    ];
     "opencode/skills/api-design/SKILL.md".source = ./config/opencode/skills/api-design/SKILL.md;
     "opencode/skills/decisions/SKILL.md".source = ./config/opencode/skills/decisions/SKILL.md;
     "opencode/skills/simplify/SKILL.md".source = ./config/opencode/skills/simplify/SKILL.md;
