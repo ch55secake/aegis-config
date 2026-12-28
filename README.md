@@ -38,6 +38,15 @@ adds `~/homebrew/bin` to `PATH` for local and SSH sessions.
 All services are system LaunchDaemons, so they start at boot without a GUI
 login. The machine is expected to sit at the login window.
 
+The mini stays awake with Power Nap off, wakes on network access and
+restarts after a power failure. Only the startup volume has Spotlight
+indexing disabled by this configuration. Schedule macOS updates manually
+because automatic downloads and macOS installs are disabled.
+
+The application firewall runs in stealth mode. Each switch allows the
+current node exporter executable so Prometheus can keep scraping port 9100
+when its Nix store path changes.
+
 ## FileVault
 
 FileVault is **off** so the mini boots unattended. Keep the machine physically
