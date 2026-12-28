@@ -1,7 +1,8 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, hermes, ... }:
 
 let
   stardust = pkgs.callPackage ./pkgs/stardust.nix { };
+  hermesHome = "/var/lib/hermes";
 in
 {
   # Determinate owns the Nix installation and daemon.
@@ -34,8 +35,22 @@ in
     description = "Stardust telemetry agent";
   };
 
-  users.knownUsers = [ "_stardust" ];
-  users.knownGroups = [ "_stardust" ];
+  users.users._hermes = {
+    uid = 537;
+    gid = 537;
+    home = hermesHome;
+    createHome = true;
+    shell = "/usr/bin/false";
+    description = "Hermes alert investigator";
+  };
+
+  users.groups._hermes = {
+    gid = 537;
+    description = "Hermes alert investigator";
+  };
+
+  users.knownUsers = [ "_stardust" "_hermes" ];
+  users.knownGroups = [ "_stardust" "_hermes" ];
 
   system.primaryUser = "oscar";
 
@@ -97,6 +112,36 @@ in
       ThrottleInterval = 5;
       StandardOutPath = "/var/lib/stardust/stdout.log";
       StandardErrorPath = "/var/lib/stardust/stderr.log";
+    };
+  };
+
+  launchd.daemons.hermes = {
+    command = "${hermes}/bin/hermes-gateway";
+    environment = {
+      HOME = hermesHome;
+      HERMES_HOME = "${hermesHome}/.hermes";
+      HERMES_MANAGED = "true";
+      GATEWAY_ALLOW_ALL_USERS = "false";
+      DISCORD_ALLOW_ALL_USERS = "false";
+      DISCORD_COMMAND_SYNC_POLICY = "off";
+      DISCORD_HISTORY_BACKFILL = "false";
+      # A resolution immediately after a firing alert is a separate message,
+      # not a continuation of the webhook's earlier mention.
+      HERMES_DISCORD_TEXT_BATCH_DELAY_SECONDS = "0";
+    };
+    path = [ pkgs.mcp-grafana "/usr/bin" "/bin" "/usr/sbin" "/sbin" ];
+    serviceConfig = {
+      Label = "com.ch55secake.hermes";
+      UserName = "_hermes";
+      GroupName = "_hermes";
+      InitGroups = true;
+      WorkingDirectory = hermesHome;
+      Umask = 63; # 0077
+      RunAtLoad = true;
+      KeepAlive.SuccessfulExit = false;
+      ThrottleInterval = 60;
+      StandardOutPath = "${hermesHome}/stdout.log";
+      StandardErrorPath = "${hermesHome}/stderr.log";
     };
   };
 

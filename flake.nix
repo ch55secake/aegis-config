@@ -14,6 +14,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    hermes-agent = {
+      url = "github:NousResearch/hermes-agent/v1.1.2";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     network-tools = {
       url = "path:./network";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -26,6 +32,7 @@
       nixpkgs,
       nix-darwin,
       home-manager,
+      hermes-agent,
       network-tools,
       ...
     }:
@@ -34,6 +41,7 @@
     in
     {
       darwinConfigurations."aegis" = nix-darwin.lib.darwinSystem {
+        specialArgs = { hermes = self.packages.aarch64-darwin.hermes; };
         modules = [
           ./configuration.nix
 
@@ -50,6 +58,7 @@
       };
 
       packages = nixpkgs.lib.genAttrs systems (system: {
+        hermes = nixpkgs.legacyPackages.${system}.callPackage ./pkgs/hermes.nix { inherit hermes-agent; };
         stardust = nixpkgs.legacyPackages.${system}.callPackage ./pkgs/stardust.nix { };
         opencode-v2 = nixpkgs.legacyPackages.${system}.callPackage ./pkgs/opencode-v2.nix { };
       });
