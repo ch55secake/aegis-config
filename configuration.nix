@@ -73,13 +73,17 @@ in
   ];
 
   programs.zsh.enable = true;
-  programs.zsh.enableCompletion = true;
+  # Home Manager runs compinit after collecting the user's completions.
+  programs.zsh.enableGlobalCompInit = false;
 
   homebrew = {
     enable = true;
     prefix = "${config.users.users.oscar.home}/homebrew";
-    taps = [ "ch55secake/tap" ];
-    brews = [ "ch55secake/tap/inforest" ];
+    taps = [ "anomalyco/tap" "ch55secake/tap" ];
+    brews = [
+      "anomalyco/tap/opencode-v2"
+      "ch55secake/tap/inforest"
+    ];
 
     onActivation = {
       autoUpdate = true;

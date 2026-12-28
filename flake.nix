@@ -60,7 +60,6 @@
       packages = nixpkgs.lib.genAttrs systems (system: {
         hermes = nixpkgs.legacyPackages.${system}.callPackage ./pkgs/hermes.nix { inherit hermes-agent; };
         stardust = nixpkgs.legacyPackages.${system}.callPackage ./pkgs/stardust.nix { };
-        opencode-v2 = nixpkgs.legacyPackages.${system}.callPackage ./pkgs/opencode-v2.nix { };
       });
 
       checks = nixpkgs.lib.genAttrs systems (system:

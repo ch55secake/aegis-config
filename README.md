@@ -11,7 +11,7 @@ configured by hand.
 * **Determinate Nix** — Nix installation and daemon
 * **nix-darwin** — macOS system configuration
 * **Home Manager** — user environment and dotfiles
-* **Homebrew** — `inforest` from `ch55secake/tap`
+* **Homebrew** — `anomalyco/tap/opencode-v2` and `ch55secake/tap/inforest`
 * **Just** — interface for common configuration tasks
 
 On a fresh machine, install Homebrew as `oscar` before the first rebuild:
@@ -20,8 +20,13 @@ On a fresh machine, install Homebrew as `oscar` before the first rebuild:
 git clone --filter=blob:none https://github.com/Homebrew/brew.git ~/homebrew
 ```
 
-`just rebuild` manages the tap and formula through nix-darwin. Home Manager
-adds `~/homebrew/bin` to `PATH` for local and SSH sessions.
+`just rebuild` installs and upgrades both formulae. Home Manager appends
+the Homebrew directories to Zsh’s `PATH` for local and SSH sessions so
+Nix keeps priority for tools such as ripgrep.
+
+Home Manager checks for `inforest setup` before changing links, then
+installs the OpenCode plugin and skill. If that check fails, update
+`ch55secake/tap/inforest` to 0.1.15 or newer and repeat the switch.
 
 ## Services
 
@@ -58,8 +63,13 @@ just update     # update flake inputs
 just gc         # garbage collect
 ```
 
-The `justfile` uses `nix run github:nix-darwin/nix-darwin#darwin-rebuild`,
-so it works even before `darwin-rebuild` is on `PATH`.
+For the first switch, run the bootstrap command from this checkout.
+
+```bash
+sudo nix run github:nix-darwin/nix-darwin#darwin-rebuild -- switch --flake .#aegis
+```
+
+After bootstrap, `just rebuild` uses the active system’s `darwin-rebuild`.
 
 ## Structure
 
