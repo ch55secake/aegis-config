@@ -1,14 +1,13 @@
 { osConfig, pkgs, lib, ... }:
 
 let
-  opencode-v2 = pkgs.callPackage ./pkgs/opencode-v2.nix { };
+  brew = osConfig.homebrew.prefix;
+  inforest = "${brew}/bin/inforest";
 in
 {
   home.username = "oscar";
   home.homeDirectory = "/Users/oscar";
   home.stateVersion = "26.05";
-
-  home.sessionPath = [ "${osConfig.homebrew.prefix}/bin" ];
 
   home.sessionVariables = {
     EDITOR = "hx";
@@ -52,7 +51,6 @@ in
     kubernetes-helm
     nixfmt
     nodejs
-    opencode-v2
     openjdk17
     poetry
     pre-commit
@@ -70,16 +68,18 @@ in
     tmux
     uv
     yamllint
-    zoxide
   ];
 
-  home.activation.inforest = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    inforest="${osConfig.homebrew.prefix}/bin/inforest"
-    if "$inforest" setup --help >/dev/null 2>&1; then
-      run "$inforest" setup --opencode
-    else
-      echo "Run inforest setup after Homebrew installs or upgrades Infinite Forest." >&2
+  # Check before Home Manager removes the previous generation's plugin and skill.
+  home.activation.checkInforest = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
+    if ! "${inforest}" setup --opencode --help >/dev/null 2>&1; then
+      echo "OpenCode setup requires ch55secake/tap/inforest 0.1.15 or newer." >&2
+      exit 1
     fi
+  '';
+
+  home.activation.inforest = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run "${inforest}" setup --opencode
   '';
 
   home.file = {
@@ -136,9 +136,13 @@ in
 
   programs.zsh = {
     enable = true;
+    envExtra = ''
+      # Keep Nix's ripgrep ahead of OpenCode's Brew dependency over SSH too.
+      path=("''${(@)path:#${brew}/(bin|sbin)}" ${brew}/bin ${brew}/sbin)
+    '';
 
     shellAliases = {
-      rebuild = "sudo nix run github:nix-darwin/nix-darwin#darwin-rebuild -- switch --flake ~/Projects/aegis-config";
+      rebuild = "just --justfile ~/Projects/aegis-config/justfile rebuild";
 
       # Navigation
       ".." = "cd ..";
@@ -156,7 +160,7 @@ in
 
       nr = "nix run";
       netscan = "nix run ~/Projects/aegis-config#scan --";
-      update = "cd ~/Projects/aegis-config && nix flake update && rebuild";
+      update = "just --justfile ~/Projects/aegis-config/justfile upgrade";
 
       reload = "exec zsh";
 
@@ -224,6 +228,4 @@ in
     "opencode/skills/swarm/SKILL.md".source = ./config/opencode/skills/swarm/SKILL.md;
     "helix/config.toml".source = ./config/helix/config.toml;
   };
-
-  programs.home-manager.enable = true;
 }
