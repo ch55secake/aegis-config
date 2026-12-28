@@ -1,0 +1,24 @@
+--- a/plugins/platforms/discord/adapter.py
++++ b/plugins/platforms/discord/adapter.py
+@@ -1159,6 +1159,10 @@
+         self._refresh_live_gates()  # the bot branch never reaches _is_allowed_user's refresh
+         role_authorized = False
+         if is_automated_message(message):
++            if str(message.webhook_id) != os.environ["GRAFANA_DISCORD_WEBHOOK_ID"]:
++                return False, False
++            if str(message.channel.id) != os.environ["DISCORD_ALLOWED_CHANNELS"]:
++                return False, False
+             allow_bots = self._get_allow_bots()
+             bot_tag_continuation = self._is_bot_tag_debounce_continuation(message)
+             if allow_bots == "none":
+@@ -3444,6 +3448,10 @@
+         context may pass on DISCORD_ALLOWED_CHANNELS (never voice). Role checks are guild-scoped:
+         DMs use user IDs only unless ``discord.dm_role_auth_guild`` names one guild (no escalation).
+         """
++        if is_dm or user_id not in os.environ["DISCORD_ALLOWED_USERS"].split(","):
++            return False
++        if not channel_ids or os.environ["DISCORD_ALLOWED_CHANNELS"] not in channel_ids:
++            return False
+         self._refresh_live_gates()
+         # getattr fallbacks: test fixtures build the adapter via object.__new__ and skip __init__.
+         allowed_users = getattr(self, "_allowed_user_ids", set())

@@ -31,6 +31,8 @@ adds `~/homebrew/bin` to `PATH` for local and SSH sessions.
 * `stardust` — telemetry agent on `127.0.0.1:28787`, built from
   [`ch55secake/stardust`](https://github.com/ch55secake/stardust), running as
   the dedicated `_stardust` user
+* [Hermes](config/hermes/README.md) — investigates Grafana alerts in Discord
+  threads using DeepSeek through OpenCode Go. Runs as `_hermes` once provisioned.
 
 All services are system LaunchDaemons, so they start at boot without a GUI
 login. The machine is expected to sit at the login window.
@@ -70,9 +72,11 @@ aegis-config/
 ├── keys/
 │   └── aegis.pub       # mini's public key for Git signature verification
 ├── pkgs/
+│   ├── hermes.nix
 │   └── stardust.nix
 ├── config/
 │   ├── helix/
+│   ├── hermes/
 │   └── opencode/
 └── network/            # on-demand LAN scan flake
 ```
