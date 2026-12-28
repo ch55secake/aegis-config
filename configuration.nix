@@ -52,6 +52,13 @@ in
   users.knownUsers = [ "_stardust" "_hermes" ];
   users.knownGroups = [ "_stardust" "_hermes" ];
 
+  # Exact Nix store executables and arguments. Cache maintenance runs as
+  # the builder account; only the two launchd recovery actions need root.
+  security.sudo.extraConfig = ''
+    _hermes ALL=(oscar) NOPASSWD: NOSETENV: ${hermes.novaCache} status, ${hermes.novaCache} clean
+    _hermes ALL=(root) NOPASSWD: NOSETENV: ${hermes.monitor} stardust, ${hermes.monitor} node_exporter
+  '';
+
   system.primaryUser = "oscar";
 
   system.defaults.loginwindow.GuestEnabled = false;
