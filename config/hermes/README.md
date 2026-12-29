@@ -6,33 +6,66 @@ OpenCode Go to investigate. Allowlisted users can reply in that thread without
 another mention, or mention Hermes in the channel to start a new investigation.
 
 Hermes reads alert rules, dashboards, Prometheus metrics and Loki logs through
-Grafana MCP. Access to other LAN machines is limited to Grafana telemetry.
+Grafana MCP. Only Aegis and a [paired Rake host](#pair-rake) support repairs.
+Other machines are limited to Grafana telemetry.
 
-## Automatic repairs on Aegis
+## Automatic repairs
 
-On a firing alert or repair request, Hermes can act without confirmation. The
-local `aegis` MCP server exposes four tools:
+On a firing alert or repair request, Hermes can act without confirmation.
+The `aegis` and `rake` MCP servers each expose four host-specific tools:
 
-* `host_status` reports free space, load, top processes (names only), launchd
-  status and local health checks.
+* `host_status` reports free space, load, top processes (names only), local
+  health checks and, on Aegis, launchd status.
 * `build_cache_status` measures eligible Rust incremental caches in Nova workspaces.
 * `clean_build_cache` runs below **40 GiB free**. It trims idle Rust crate
   caches in `src/target/debug/incremental`, oldest workspaces first, aiming
   for **48 GiB free**. It takes Nova's storage and replica locks, skips busy
   workspaces and requires an hour of inactivity. The next build may take longer.
-* `recover_monitor` checks Stardust or Prometheus Node Exporter on loopback.
-  After two failed probes it restarts the corresponding launchd job, then
-  checks health again. Each job has a ten-minute restart cooldown.
+* `recover_monitor` checks Stardust or Node Exporter on loopback. Rake also
+  supports Process Exporter. After two failed probes it restarts the affected
+  monitor and checks health again. Each has a ten-minute restart cooldown.
 
-The helpers enforce these limits locally. `_hermes` can run only the exact
-cache helper actions as `oscar` and the two monitor recovery actions as root
-through sudo. The agent has no shell, arbitrary file operations or SSH tools.
-For other repairs, it asks an operator in the thread.
+Each host enforces these limits locally. On Aegis, `_hermes` can run the
+exact cache helper actions as `oscar` and the two launchd recovery actions
+as root through sudo. The agent has no general shell, file or SSH tools.
+It asks an operator in the thread for other repairs.
 
 After `just apply`, mention the bot with “Inspect only: report Aegis free
 space, eligible build caches and monitoring service health” to check the tools.
 To disable local repairs, remove the `aegis` MCP server, its Discord toolset
 and the `_hermes` sudo rules and reapply.
+
+## Pair Rake
+
+The `rake` server connects to a dedicated `hermes-repair` SSH account on
+Ubuntu. A forced command accepts only the four tools from Aegis's LAN IP.
+The cache helper runs as the Nova owner. Recovery can restart only the
+`stardust` and `prometheus-process-exporter` systemd units or the existing
+`node_exporter` container. The account has no Docker group membership.
+
+1. After [provisioning Aegis](#provision-aegis), generate a dedicated key on
+   Aegis as `oscar`. Keep the private key on Aegis. Create `known_hosts` with
+   **one** line: Rake's numeric LAN IPv4 address, a space and the contents of
+   `/etc/ssh/ssh_host_ed25519_key.pub` obtained over a trusted admin session.
+
+   ```sh
+   mkdir -m 0700 ~/.ssh/hermes-rake
+   ssh-keygen -t ed25519 -N '' -C mini-cheesecake@aegis -f ~/.ssh/hermes-rake/id_ed25519
+   $EDITOR ~/.ssh/hermes-rake/known_hosts
+   ```
+
+2. Use Rake's `playbooks/hermes.yml` with the `.pub` file, Aegis's source
+   IPv4 address and a reviewed checkout of this repository. Reapply that
+   playbook when the shared `monitor.py` or `nova_cache.py` helpers change.
+3. In this checkout on Aegis, run `just enable-rake apply`. This installs
+   the key and pin under `/var/lib/hermes-rake` outside the Nix store. Ask
+   mini-cheesecake in Discord: “Inspect only: report Rake's free space,
+   eligible build caches and all three monitors.” After verifying the result,
+   remove the staged private key at `~/.ssh/hermes-rake/id_ed25519`.
+
+To revoke access, remove `/var/lib/hermes-repair/.ssh/authorized_keys` on
+Rake. A missing key or host key mismatch fails the Rake request; the gateway
+can still investigate alerts and use Aegis tools.
 
 ## Provision Aegis
 

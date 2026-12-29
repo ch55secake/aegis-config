@@ -13,7 +13,7 @@ import sys
 import time
 
 
-NOVA = Path("/Users/oscar/.nova")
+NOVA = Path("/Users/oscar/.nova" if sys.platform == "darwin" else "/home/ansible/.nova")
 GIB = 1 << 30
 LOW = 40 * GIB
 TARGET = 48 * GIB
@@ -22,10 +22,25 @@ REPLICA = re.compile(r"([0-9a-f]{64})(?:-([1-9][0-9]*))?")
 INCREMENTAL = "target/debug/incremental"
 
 
+def open_path(path, flags):
+    # Linux O_NOFOLLOW only checks the final component. Walk from / with
+    # directory descriptors so workspace/src and target can't redirect us.
+    if hasattr(os, "O_NOFOLLOW_ANY"):
+        return os.open(path, flags | os.O_NOFOLLOW_ANY)
+    directory = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    parent = os.open("/", directory)
+    try:
+        for part in path.relative_to("/").parts[:-1]:
+            child = os.open(part, directory, dir_fd=parent)
+            os.close(parent)
+            parent = child
+        return os.open(path.name, flags | os.O_NOFOLLOW, dir_fd=parent)
+    finally:
+        os.close(parent)
+
+
 def open_file(path):
-    # macOS: reject symlinks in every path component, including workspace/src.
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW_ANY | os.O_NONBLOCK)
-    return os.fdopen(fd, "rb")
+    return os.fdopen(open_path(path, os.O_RDONLY | os.O_NONBLOCK), "rb")
 
 
 @contextmanager
@@ -71,7 +86,7 @@ def candidates(workspace, cutoff):
         if tag.readline(80).strip() != b"Signature: 8a477f597d28d172789f06886806bc55":
             return
 
-    parent = os.open(src / INCREMENTAL, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW_ANY)
+    parent = open_path(src / INCREMENTAL, os.O_RDONLY | os.O_DIRECTORY)
     try:
         seen = set()
         for name in os.listdir(parent):

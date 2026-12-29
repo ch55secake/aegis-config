@@ -32,6 +32,8 @@ runCommand "hermes-gateway" {
 
   makeWrapper ${venv}/bin/python3 "$root/aegis-mcp" \
     --add-flags "-I ${../config/hermes/aegis.py} ${novaCache} ${monitor}"
+  makeWrapper ${venv}/bin/python3 "$root/rake-mcp" \
+    --add-flags "-I ${../config/hermes/rake.py} /var/lib/hermes-rake"
 
   makeWrapper ${venv}/bin/python3 "$out/bin/hermes-gateway" \
     --add-flags "$root/hermes gateway run --external-supervisor" \
