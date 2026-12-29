@@ -1,8 +1,6 @@
 """Local stdio MCP tools for the Aegis gateway."""
 
 import json
-import os
-import shutil
 import subprocess
 import sys
 from typing import Literal
@@ -31,20 +29,7 @@ def helper(user, program, action):
 @server.tool()
 def host_status() -> dict:
     """Inspect Aegis disk space, load, busy processes and local monitoring service health."""
-    disk = shutil.disk_usage("/System/Volumes/Data")
-    # Executable names only: command arguments can contain credentials.
-    processes = []
-    for row in run("/bin/ps", "-Ac", "-o", "pcpu=,rss=,comm=").splitlines():
-        cpu, rss, name = row.split(maxsplit=2)
-        processes.append({"name": name, "cpu_pct": float(cpu), "rss_mib": int(rss) // 1024})
-    return {
-        "total_gib": round(disk.total / 2**30, 2),
-        "free_gib": round(disk.free / 2**30, 2),
-        "load_1m_5m_15m": [round(x, 2) for x in os.getloadavg()],
-        "top_cpu": sorted(processes, key=lambda p: -p["cpu_pct"])[:5],
-        "top_memory": sorted(processes, key=lambda p: -p["rss_mib"])[:5],
-        "services": json.loads(run(monitor_helper, "status")),
-    }
+    return json.loads(run(monitor_helper, "status"))
 
 
 @server.tool()

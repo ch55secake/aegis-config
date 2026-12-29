@@ -50,6 +50,17 @@ class CacheTests(unittest.TestCase):
         for untouched in (busy, recent, linked, tracked):
             self.assertTrue(untouched.exists())
 
+    def test_rejects_linked_lock_and_workspace_source(self):
+        locked, linked = self.crate(), self.crate(1)
+        lock = self.primary / "0.lock"
+        lock.rename(cache.NOVA / "other.lock")
+        lock.symlink_to(cache.NOVA / "other.lock")
+        src = linked.parents[3]
+        src.rename(cache.NOVA / "other-src")
+        src.symlink_to(cache.NOVA / "other-src")
+        self.assertEqual(cache.scan(True)["crate_caches"], 0)
+        self.assertTrue(locked.exists() and linked.exists())
+
     def test_watermarks_protect_warm_builds(self):
         first, second = self.crate(), self.crate(1)
         self.free.return_value = 40 * cache.GIB
@@ -75,6 +86,7 @@ class MonitorTests(unittest.TestCase):
         monitor.recover("node_exporter")
         self.run.assert_not_called()
 
+    @patch.object(monitor, "DARWIN", True)
     def test_restarts_only_named_job_then_checks_health_and_throttles(self):
         self.probe.side_effect = [False, False, False, True, False]
         self.run.return_value.returncode = 0
@@ -84,8 +96,40 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(self.run.call_args.args[0], [
             "/bin/launchctl", "kickstart", "-k", "system/com.ch55secake.stardust",
         ])
+        for service in ("sshd", "process_exporter"):
+            with self.assertRaises(KeyError):
+                monitor.recover(service)
+
+    @patch.object(monitor, "DARWIN", False)
+    def test_rake_restarts_only_failed_monitors_with_independent_cooldowns(self):
+        self.probe.side_effect = [False, False, True, False] * 3
+        for service in ("stardust", "node_exporter", "process_exporter"):
+            self.assertTrue(monitor.recover(service)["healthy"])
+            self.assertEqual(monitor.recover(service)["action"], "skipped: restart cooldown")
+        self.assertEqual([call.args[0] for call in self.run.call_args_list], [
+            ["/usr/bin/systemctl", "restart", "stardust.service"],
+            ["/usr/bin/docker", "--host=unix:///var/run/docker.sock",
+             "restart", "--timeout", "5", "node_exporter"],
+            ["/usr/bin/systemctl", "restart", "prometheus-process-exporter.service"],
+        ])
         with self.assertRaises(KeyError):
-            monitor.recover("sshd")
+            monitor.recover("docker")
+
+
+class ProbeTests(unittest.TestCase):
+    @patch.object(monitor, "DARWIN", False)
+    @patch.object(monitor, "HTTPConnection")
+    def test_rake_requires_the_expected_local_monitor(self, connect):
+        response = connect.return_value.getresponse.return_value
+        response.status = 200
+        response.read.return_value = b'{"status":"ok"}'
+        self.assertTrue(monitor.healthy("stardust"))
+        connect.assert_called_with("127.0.0.1", 8787, timeout=3)
+        response.read.return_value = b'node_exporter_build_info{version="1"} 1\n'
+        self.assertFalse(monitor.healthy("process_exporter"))
+        connect.assert_called_with("127.0.0.1", 9256, timeout=3)
+        response.read.return_value = b'process_exporter_build_info{version="1"} 1\n'
+        self.assertTrue(monitor.healthy("process_exporter"))
 
 
 if __name__ == "__main__":
