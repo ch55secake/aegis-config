@@ -80,6 +80,9 @@ in
 
   home.activation.inforest = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     run "${inforest}" setup --opencode
+    if "${inforest}" prewarm --auto status >/dev/null 2>&1; then
+      run "${inforest}" prewarm --auto on
+    fi
   '';
 
   home.file = {

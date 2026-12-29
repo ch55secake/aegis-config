@@ -28,6 +28,9 @@ Home Manager checks for `inforest setup` before changing links, then
 installs the OpenCode plugin and skill. If that check fails, update
 `ch55secake/tap/inforest` to 0.1.15 or newer and repeat the switch.
 
+Home Manager enables automatic local worktree refills when the installed
+CLI supports them. Run `inforest prewarm --auto status` to check.
+
 ## Services
 
 * `sshd` — key-only SSH via nix-darwin's OpenSSH module
